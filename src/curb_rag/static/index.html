@@ -1,0 +1,5 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>街面临停规则矩阵</title><link rel="stylesheet" href="/static/theme.css"><script src="/static/desk.js" defer></script></head>
+<body><nav><a href="#matrix">规则矩阵</a><a href="#citation">公告原文</a><a href="/docs">接口</a></nav><main><header><div><p>路政热线 / 临停查证</p><h1>临停规则矩阵</h1></div><form><label for="scenario">来电单</label><select id="scenario" name="scenario"><option value="regular">早班时段询问</option><option value="exception">旧公告到期</option></select><button type="submit">查证区间</button></form></header>
+<div class="overview"><p id="state" role="status">读取公告中</p><dl id="metrics" class="kpis"></dl></div>
+<div class="review"><section id="matrix" class="panel"><h2>时段许可</h2><div class="table-scroll"><table><thead><tr><th scope="col">行</th><th scope="col">自</th><th scope="col">至</th><th scope="col">临停</th><th scope="col">证据</th></tr></thead><tbody id="cells"></tbody></table></div></section>
+<section id="citation" class="panel"><h2>选中格的公告证据</h2><ul id="quotes"></ul></section></div><footer id="receipt"></footer></main></body></html>
