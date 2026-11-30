@@ -78,6 +78,35 @@ def test_hiding_another_interval_does_not_change_proven_citations(inputs):
     assert value_at(payload, "restricted") == 12
 
 
+def test_restricted_overlap_withdraws_an_allow_without_exposing_the_ban(inputs):
+    inputs["permit_focus"]["restricted_spans"] = [{"start": 480, "end": 540}]
+    payload = execute(inputs)
+    assert value_at(payload, "decision") == "PENDING_STREET_AUTHORITY"
+    assert value_at(payload, "matrix.0.state") == "restricted"
+    assert value_at(payload, "matrix.0.evidence") == []
+    assert value_at(payload, "handoff.signed_minutes") == 0
+    restricted_note = payload["handoff"]["send_to_road_authority"][0]
+    assert restricted_note["reason"] == "restricted"
+    assert "from_local" not in restricted_note and "to_local" not in restricted_note
+    assert "480" not in str(restricted_note) and "08:00" not in str(restricted_note)
+
+
+def test_scattered_minutes_do_not_satisfy_a_continuous_request(inputs):
+    inputs["permit_focus"]["continuous_minutes"] = 50
+    payload = execute(inputs)
+    assert value_at(payload, "longest_continuous_minutes") == 40
+    assert value_at(payload, "decision") == "INSUFFICIENT_CONTINUOUS_WINDOW"
+    assert value_at(payload, "handoff.signed_minutes") == 0
+
+
+def test_a_continuous_request_that_fits_is_issued(inputs):
+    inputs["permit_focus"]["continuous_minutes"] = 30
+    payload = execute(inputs)
+    assert value_at(payload, "longest_continuous_minutes") == 40
+    assert value_at(payload, "decision") == "ISSUE_TIME_GRID"
+    assert value_at(payload, "handoff.signed_minutes") == 110
+
+
 def test_receipt_covers_only_relevant_fields(inputs):
     first = inspect(inputs)
     unrelated = {**inputs, "unused_field_from_other_stage": [8, 3, 1]}

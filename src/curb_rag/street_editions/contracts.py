@@ -29,6 +29,7 @@ class RulesRow(TypedDict):
     rule_text: StrictStr
     scope: StrictStr
     start: StrictInt
+    supersedes: NotRequired[list[StrictStr]]
     valid_from: StrictInt
     valid_until: StrictInt
 

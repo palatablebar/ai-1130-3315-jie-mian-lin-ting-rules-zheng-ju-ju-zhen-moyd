@@ -118,6 +118,70 @@ def test_exception_handoff_is_safe_for_the_downstream_operator(client, exception
     assert manifest["receipt_sha256"] == recorded["receipt_sha256"]
 
 
+def test_a_partial_correction_reissues_the_surviving_minutes(client, case):
+    case["rules"].append(
+        {
+            "id": "C-30",
+            "road": "桂园路",
+            "direction": "E",
+            "valid_from": 45,
+            "valid_until": 60,
+            "start": 555,
+            "end": 585,
+            "effect": "allow",
+            "scope": "public",
+            "rule_text": "桂园路东向 09:15–09:45 更正为临停允许。",
+            "supersedes": ["C-21"],
+        }
+    )
+    case["trusted_ids"].append("C-30")
+    response = client.post("/api/run", json=case)
+    result = response.json()["result"]
+    assert result["decision"] == "ISSUE_TIME_GRID"
+    lanes = [
+        (cell["from"], cell["to"], [row["id"] for row in cell["evidence"]])
+        for cell in result["matrix"]
+    ]
+    assert lanes[1] == (540, 555, ["C-21"])
+    assert lanes[2] == (555, 585, ["C-30"])
+    assert lanes[3] == (585, 600, ["C-21"])
+
+
+def test_an_internal_ban_blocks_the_public_permit_without_leaking_it(client, case):
+    case["rules"][3] = {
+        "id": "C-99",
+        "road": "桂园路",
+        "direction": "E",
+        "valid_from": 40,
+        "valid_until": 60,
+        "start": 480,
+        "end": 510,
+        "effect": "deny",
+        "scope": "internal",
+        "rule_text": "内部禁令，不得外泄。",
+    }
+    recorded = client.post("/api/run", json=case).json()
+    result = recorded["result"]
+    assert result["decision"] == "PENDING_STREET_AUTHORITY"
+    assert result["handoff"]["signed_minutes"] == 0
+    assert value_at(result, "matrix.0.state") == "restricted"
+    assert value_at(result, "matrix.0.evidence") == []
+    blob = str(recorded)
+    for secret in ("C-99", "内部禁令", "不得外泄", '"start": 480, "end": 510'):
+        assert secret not in blob
+
+
+def test_scattered_minutes_do_not_cover_a_continuous_stay_request(client, case):
+    case["dialogue"][-1]["text"] = "08:20 到 10:10，我想连续停 50 分钟"
+    recorded = client.post("/api/run", json=case).json()
+    result = recorded["result"]
+    assert result["longest_continuous_minutes"] == 40
+    assert result["decision"] == "INSUFFICIENT_CONTINUOUS_WINDOW"
+    assert result["handoff"]["signed_minutes"] == 0
+    receipt = {"receipt": recorded, "source": case}
+    assert client.post("/api/verify", json=receipt).json()["valid"] is True
+
+
 def test_field_catalog_reports_independent_stage_inputs(client):
     for name in STAGES:
         schema = client.get(f"/api/{name}/schema").json()

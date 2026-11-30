@@ -44,6 +44,21 @@ def test_response_does_not_steal_the_caller_context(inputs):
     assert value_at(payload, "permit_focus.bounds.0.span") == [0, 5]
 
 
+@pytest.mark.parametrize(
+    "utterance,minutes",
+    [
+        ("08:20 到 10:10，我想连续停 50 分钟", 50),
+        ("连续停车45分钟可以吗", 45),
+        ("至少要停 30 分钟", 30),
+        ("08:20 到 10:10 可停吗", None),
+    ],
+)
+def test_caller_continuous_minutes_are_read_from_the_dialogue(inputs, utterance, minutes):
+    inputs["dialogue"] = inputs["dialogue"][:2] + [{"role": "caller", "text": utterance}]
+    payload = execute(inputs)
+    assert value_at(payload, "permit_focus.continuous_minutes") == minutes
+
+
 def test_receipt_covers_only_relevant_fields(inputs):
     first = inspect(inputs)
     unrelated = {**inputs, "unused_field_from_other_stage": [8, 3, 1]}

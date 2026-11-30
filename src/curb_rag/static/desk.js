@@ -31,6 +31,7 @@ const localized = {
   SIGN_PLANT_CATALOG:'同意上线', RETURN_CATALOG_FOR_REVIEW:'退回复核',
   ISSUE_TRAINING_SEATS:'发放培训席位', HOLD_TRAINING_SEATS:'暂缓培训席位',
   ISSUE_TIME_GRID:'已证实规则', PENDING_STREET_AUTHORITY:'待路政核实', ASK_LOCATION_OR_TIME:'待补位置或时段',
+  INSUFFICIENT_CONTINUOUS_WINDOW:'连续时段不足',
   PROTECTED_LOT_LOST:'受保护拍品缺失', ROLLBACK_NOT_READY:'回退代际未设置',
   RESTRICTED_ITEM_EXPOSED:'首屏出现禁售苗', REGION_GAIN_MISSED:'地区指标未达标',
   CALIBRATION_UNRELIABLE:'校准误差超标', NO_SUPPORTED_DEVICE:'样本支持不足'
@@ -66,7 +67,7 @@ function bind(evaluate) {
   renderScenario(form, evaluate);
 }
 
-const states = {allow:'允许',deny:'禁止',unknown:'待核实',conflict:'公告冲突'};
+const states = {allow:'允许',deny:'禁止',unknown:'待核实',conflict:'公告冲突',restricted:'受限'};
 const clock = point => `${String(Math.floor(point/60)).padStart(2,'0')}:${String(point%60).padStart(2,'0')}`;
 
 function selectRule(button, entry) {
